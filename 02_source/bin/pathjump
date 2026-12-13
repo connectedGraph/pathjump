@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# pathjump 入口：直接跑内置 HTTP 服务
+set -euo pipefail
+exec /usr/bin/python3 "$(dirname "$(readlink -f "$0")")/../lib/pathjump/server.py" "$@"

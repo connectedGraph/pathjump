@@ -1,0 +1,18 @@
+[Unit]
+Description=pathjump 路径名搜索面板 (127.0.0.1:9097)
+Documentation=file://%h/0_workspace/01_tools/pathjump/README.md
+After=network-online.target
+Wants=network-online.target
+# 不依赖 graphical-session.target：linger 常驻场景下该 target 不存在，
+# 图形环境变量由服务自身探测（/run/user/<uid>/wayland-*、DBUS_SESSION_BUS_ADDRESS）。
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/0_workspace/01_tools/pathjump/lib/pathjump/server.py
+Environment=PATHJUMP_HOST=127.0.0.1
+Environment=PATHJUMP_PORT=9097
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
