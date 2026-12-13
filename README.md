@@ -3,6 +3,8 @@
 自用的路径跳转 WebUI。按路径最后一段搜索家目录，点击结果在文件管理器中打开，点击终端图标在独立终端中打开该目录。
 A self-hosted path jumper web UI. Search your home directory by the last path segment, open a result in the file manager, or open its directory in a terminal.
 
+![pathjump screenshot](docs/screenshot.png)
+
 ## 特性 / Features
 
 - 只匹配路径最后一段，不扫文件内容 / matches the basename only, never reads file contents
