@@ -257,7 +257,7 @@ body {
 
 .row {
   display: grid;
-  grid-template-columns: 9px minmax(0, 1fr) auto 26px;
+  grid-template-columns: 9px minmax(0, 1fr) auto auto;
   align-items: center;
   column-gap: 12px;
   padding: 8px 10px;
@@ -329,7 +329,16 @@ body {
   text-align: right;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.copy,
 .term {
+  display: grid;
+  place-items: center;
   width: 26px;
   height: 21px;
   padding: 0;
@@ -344,8 +353,20 @@ body {
   transition: opacity 0.12s, color 0.12s, border-color 0.12s;
 }
 
+.copy svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.row:hover .copy, .row.active .copy,
 .row:hover .term, .row.active .term { opacity: 1; }
-.term:hover { color: var(--accent); border-color: var(--line-2); }
+.copy:hover, .term:hover { color: var(--accent); border-color: var(--line-2); }
+.copy.ok { color: var(--accent); opacity: 1; }
 
 .empty {
   padding: 14px 10px;
@@ -376,7 +397,7 @@ body {
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 @media (hover: none) {
-  .term { opacity: 1; }
+  .copy, .term { opacity: 1; }
 }
 
 @media (max-width: 640px) {

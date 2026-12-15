@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 HOME = os.path.realpath(os.path.expanduser("~"))
-BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 WEB = None  # standalone：资源已内嵌
 
 HOST = os.environ.get("PATHJUMP_HOST", "127.0.0.1")
@@ -392,7 +392,7 @@ body {
 
 .row {
   display: grid;
-  grid-template-columns: 9px minmax(0, 1fr) auto 26px;
+  grid-template-columns: 9px minmax(0, 1fr) auto auto;
   align-items: center;
   column-gap: 12px;
   padding: 8px 10px;
@@ -464,7 +464,16 @@ body {
   text-align: right;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.copy,
 .term {
+  display: grid;
+  place-items: center;
   width: 26px;
   height: 21px;
   padding: 0;
@@ -479,8 +488,20 @@ body {
   transition: opacity 0.12s, color 0.12s, border-color 0.12s;
 }
 
+.copy svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.row:hover .copy, .row.active .copy,
 .row:hover .term, .row.active .term { opacity: 1; }
-.term:hover { color: var(--accent); border-color: var(--line-2); }
+.copy:hover, .term:hover { color: var(--accent); border-color: var(--line-2); }
+.copy.ok { color: var(--accent); opacity: 1; }
 
 .empty {
   padding: 14px 10px;
@@ -511,7 +532,7 @@ body {
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 @media (hover: none) {
-  .term { opacity: 1; }
+  .copy, .term { opacity: 1; }
 }
 
 @media (max-width: 640px) {
@@ -659,6 +680,10 @@ function ago(sec) {
   return Math.floor(diff / 2592000) + "mo";
 }
 
+const COPY_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true">' +
+  '<rect x="4" y="4" width="6" height="6" rx="0.8"/>' +
+  '<path d="M2.5 8V2.5H8"/></svg>';
+
 function rowEl(item, index, ql) {
   const li = document.createElement("li");
   li.className = "row" + (index === state.active ? " active" : "");
@@ -668,7 +693,10 @@ function rowEl(item, index, ql) {
     '<span class="text"><span class="name">' + mark(item.name, ql) + "</span>" +
     '<span class="rel">' + esc(displayPath(item)) + "</span></span>" +
     '<span class="time">' + ago(item.mtime) + "</span>" +
-    '<button class="term" type="button" aria-label="open in terminal">&gt;_</button>';
+    '<span class="actions">' +
+    '<button class="copy" type="button" aria-label="copy path" title="copy path">' + COPY_ICON + "</button>" +
+    '<button class="term" type="button" aria-label="open in terminal" title="open in terminal">&gt;_</button>' +
+    "</span>";
   return li;
 }
 
@@ -714,6 +742,37 @@ async function openPath(path, target) {
 function openCurrent(target) {
   const item = state.results[state.active] || state.results[0];
   if (item) openPath(item.path, target);
+}
+
+async function copyPath(path, btn) {
+  let ok = false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(path);
+      ok = true;
+    } catch {}
+  }
+  if (!ok) {
+    const ta = document.createElement("textarea");
+    ta.value = path;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  if (!ok) {
+    toast("copy failed");
+    return;
+  }
+  if (btn) {
+    btn.classList.add("ok");
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => btn.classList.remove("ok"), 900);
+  }
+  toast("copied");
 }
 
 function toast(text) {
@@ -840,9 +899,15 @@ qEl.addEventListener("keydown", (ev) => {
 });
 
 listEl.addEventListener("click", (ev) => {
-  const termBtn = ev.target.closest(".term");
   const row = ev.target.closest(".row");
   if (!row) return;
+  const copyBtn = ev.target.closest(".copy");
+  if (copyBtn) {
+    copyPath(row.dataset.path, copyBtn);
+    qEl.focus();
+    return;
+  }
+  const termBtn = ev.target.closest(".term");
   openPath(row.dataset.path, termBtn ? "term" : "files");
   qEl.focus();
 });

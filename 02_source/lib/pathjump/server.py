@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 HOME = os.path.realpath(os.path.expanduser("~"))
-BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 WEB = os.path.join(BASE, "web")
 
 HOST = os.environ.get("PATHJUMP_HOST", "127.0.0.1")

@@ -136,6 +136,10 @@ function ago(sec) {
   return Math.floor(diff / 2592000) + "mo";
 }
 
+const COPY_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true">' +
+  '<rect x="4" y="4" width="6" height="6" rx="0.8"/>' +
+  '<path d="M2.5 8V2.5H8"/></svg>';
+
 function rowEl(item, index, ql) {
   const li = document.createElement("li");
   li.className = "row" + (index === state.active ? " active" : "");
@@ -145,7 +149,10 @@ function rowEl(item, index, ql) {
     '<span class="text"><span class="name">' + mark(item.name, ql) + "</span>" +
     '<span class="rel">' + esc(displayPath(item)) + "</span></span>" +
     '<span class="time">' + ago(item.mtime) + "</span>" +
-    '<button class="term" type="button" aria-label="open in terminal">&gt;_</button>';
+    '<span class="actions">' +
+    '<button class="copy" type="button" aria-label="copy path" title="copy path">' + COPY_ICON + "</button>" +
+    '<button class="term" type="button" aria-label="open in terminal" title="open in terminal">&gt;_</button>' +
+    "</span>";
   return li;
 }
 
@@ -191,6 +198,37 @@ async function openPath(path, target) {
 function openCurrent(target) {
   const item = state.results[state.active] || state.results[0];
   if (item) openPath(item.path, target);
+}
+
+async function copyPath(path, btn) {
+  let ok = false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(path);
+      ok = true;
+    } catch {}
+  }
+  if (!ok) {
+    const ta = document.createElement("textarea");
+    ta.value = path;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  if (!ok) {
+    toast("copy failed");
+    return;
+  }
+  if (btn) {
+    btn.classList.add("ok");
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => btn.classList.remove("ok"), 900);
+  }
+  toast("copied");
 }
 
 function toast(text) {
@@ -317,9 +355,15 @@ qEl.addEventListener("keydown", (ev) => {
 });
 
 listEl.addEventListener("click", (ev) => {
-  const termBtn = ev.target.closest(".term");
   const row = ev.target.closest(".row");
   if (!row) return;
+  const copyBtn = ev.target.closest(".copy");
+  if (copyBtn) {
+    copyPath(row.dataset.path, copyBtn);
+    qEl.focus();
+    return;
+  }
+  const termBtn = ev.target.closest(".term");
   openPath(row.dataset.path, termBtn ? "term" : "files");
   qEl.focus();
 });
