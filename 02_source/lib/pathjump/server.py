@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 import json
 import os
 import subprocess
@@ -80,11 +81,11 @@ def scan(q: str, mode: str, depth: int) -> dict:
     hits: list[dict] = []
     total_dirs = total_files = 0
     truncated = False
-    stack: list[tuple[str, int]] = [(HOME, 0)]
+    queue: deque[tuple[str, int]] = deque([(HOME, 0)])
     started = time.perf_counter()
 
-    while stack and not truncated:
-        cur, level = stack.pop()
+    while queue and not truncated:
+        cur, level = queue.popleft()
         try:
             with os.scandir(cur) as it:
                 for entry in it:
@@ -100,7 +101,7 @@ def scan(q: str, mode: str, depth: int) -> dict:
                         if name in SKIP_DIRS:
                             continue
                         if level + 1 < depth:
-                            stack.append((entry.path, level + 1))
+                            queue.append((entry.path, level + 1))
                     else:
                         total_files += 1
                     if is_dir != want_dirs:
@@ -128,7 +129,8 @@ def scan(q: str, mode: str, depth: int) -> dict:
         def rank(h: dict) -> tuple:
             low = h["name"].lower()
             weight = 0 if low == ql else 1 if low.startswith(ql) else 2
-            return (weight, -h["mtime"], len(h["rel"]))
+            depth_rank = h["rel"].count(os.sep)
+            return (depth_rank, weight, -h["mtime"], len(h["rel"]))
 
         hits.sort(key=rank)
     else:

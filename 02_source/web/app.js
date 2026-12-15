@@ -121,9 +121,8 @@ function mark(name, ql) {
     esc(name.slice(i, i + ql.length)) + "</mark>" + esc(name.slice(i + ql.length));
 }
 
-function parentOf(item) {
-  const i = item.rel.lastIndexOf("/");
-  return i < 0 ? "~" : "~/" + item.rel.slice(0, i);
+function displayPath(item) {
+  return item.rel && item.rel !== "." ? "~/" + item.rel : "~";
 }
 
 function ago(sec) {
@@ -144,7 +143,7 @@ function rowEl(item, index, ql) {
   li.innerHTML =
     '<span class="px' + (item.dir ? "" : " file") + '"></span>' +
     '<span class="text"><span class="name">' + mark(item.name, ql) + "</span>" +
-    '<span class="rel">' + esc(parentOf(item)) + "</span></span>" +
+    '<span class="rel">' + esc(displayPath(item)) + "</span></span>" +
     '<span class="time">' + ago(item.mtime) + "</span>" +
     '<button class="term" type="button" aria-label="open in terminal">&gt;_</button>';
   return li;

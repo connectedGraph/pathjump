@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 import json
 import os
 import subprocess
@@ -643,9 +644,8 @@ function mark(name, ql) {
     esc(name.slice(i, i + ql.length)) + "</mark>" + esc(name.slice(i + ql.length));
 }
 
-function parentOf(item) {
-  const i = item.rel.lastIndexOf("/");
-  return i < 0 ? "~" : "~/" + item.rel.slice(0, i);
+function displayPath(item) {
+  return item.rel && item.rel !== "." ? "~/" + item.rel : "~";
 }
 
 function ago(sec) {
@@ -666,7 +666,7 @@ function rowEl(item, index, ql) {
   li.innerHTML =
     '<span class="px' + (item.dir ? "" : " file") + '"></span>' +
     '<span class="text"><span class="name">' + mark(item.name, ql) + "</span>" +
-    '<span class="rel">' + esc(parentOf(item)) + "</span></span>" +
+    '<span class="rel">' + esc(displayPath(item)) + "</span></span>" +
     '<span class="time">' + ago(item.mtime) + "</span>" +
     '<button class="term" type="button" aria-label="open in terminal">&gt;_</button>';
   return li;
@@ -946,11 +946,11 @@ def scan(q: str, mode: str, depth: int) -> dict:
     hits: list[dict] = []
     total_dirs = total_files = 0
     truncated = False
-    stack: list[tuple[str, int]] = [(HOME, 0)]
+    queue: deque[tuple[str, int]] = deque([(HOME, 0)])
     started = time.perf_counter()
 
-    while stack and not truncated:
-        cur, level = stack.pop()
+    while queue and not truncated:
+        cur, level = queue.popleft()
         try:
             with os.scandir(cur) as it:
                 for entry in it:
@@ -966,7 +966,7 @@ def scan(q: str, mode: str, depth: int) -> dict:
                         if name in SKIP_DIRS:
                             continue
                         if level + 1 < depth:
-                            stack.append((entry.path, level + 1))
+                            queue.append((entry.path, level + 1))
                     else:
                         total_files += 1
                     if is_dir != want_dirs:
@@ -994,7 +994,8 @@ def scan(q: str, mode: str, depth: int) -> dict:
         def rank(h: dict) -> tuple:
             low = h["name"].lower()
             weight = 0 if low == ql else 1 if low.startswith(ql) else 2
-            return (weight, -h["mtime"], len(h["rel"]))
+            depth_rank = h["rel"].count(os.sep)
+            return (depth_rank, weight, -h["mtime"], len(h["rel"]))
 
         hits.sort(key=rank)
     else:

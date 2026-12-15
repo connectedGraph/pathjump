@@ -8,6 +8,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
+KillMode=process
 ExecStart=/usr/bin/python3 %h/0_workspace/01_tools/pathjump/lib/pathjump/server.py
 Environment=PATHJUMP_HOST=127.0.0.1
 Environment=PATHJUMP_PORT=9097
